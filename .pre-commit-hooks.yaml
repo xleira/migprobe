@@ -1,0 +1,9 @@
+- id: migprobe
+  name: migprobe
+  description: Check SQLite migrations for data loss, lost indexes and triggers, and failures
+  entry: migprobe check
+  language: python
+  files: \.sql$
+  pass_filenames: false
+  args: [migrations]
+  require_serial: true

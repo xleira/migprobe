@@ -1,0 +1,56 @@
+name: migprobe
+description: >-
+  Apply SQLite migrations to a throwaway database and fail the build when they
+  would lose data, drop an index or trigger, or fail on a table that has rows.
+
+branding:
+  icon: shield
+  color: purple
+
+inputs:
+  path:
+    description: Migration files or directories of .sql files, applied in order.
+    required: false
+    default: migrations
+  db:
+    description: >-
+      SQLite database to start from. Use this to catch data loss: without a
+      database the checker starts from an empty schema and cannot see rows.
+    required: false
+    default: ""
+  schema:
+    description: SQL file describing the schema before these migrations.
+    required: false
+    default: ""
+  fail-on:
+    description: Which severity fails the step (error, warning or never).
+    required: false
+    default: error
+  python-version:
+    description: Python version used to run migprobe.
+    required: false
+    default: "3.x"
+
+runs:
+  using: composite
+  steps:
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: ${{ inputs.python-version }}
+
+    - name: Install migprobe
+      shell: bash
+      run: python -m pip install --quiet "$GITHUB_ACTION_PATH"
+
+    - name: Check migrations
+      shell: bash
+      run: |
+        args=(check "${{ inputs.path }}" --fail-on "${{ inputs.fail-on }}")
+        if [ -n "${{ inputs.db }}" ]; then
+          args+=(--db "${{ inputs.db }}")
+        fi
+        if [ -n "${{ inputs.schema }}" ]; then
+          args+=(--schema "${{ inputs.schema }}")
+        fi
+        python -m migprobe "${args[@]}"
